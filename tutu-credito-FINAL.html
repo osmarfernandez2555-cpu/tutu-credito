@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Consulta Crediticia — Tutu Automotores</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #0a0f1e;
+    --navy3: #1a2438;
+    --orange: #f97316;
+    --orange2: #ea580c;
+    --orange-glow: rgba(249,115,22,0.18);
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --border: rgba(255,255,255,0.07);
+    --card: rgba(255,255,255,0.04);
+    --nivel1: #22c55e; --nivel2: #84cc16; --nivel3: #eab308;
+    --nivel4: #f97316; --nivel5: #ef4444; --nivel6: #6b7280;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background: var(--navy); color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh; display: flex; flex-direction: column; align-items: center;
+    overflow-x: hidden;
+  }
+  body::before {
+    content:''; position:fixed; top:-50%; left:-50%; width:200%; height:200%;
+    background: radial-gradient(ellipse 60% 40% at 70% 20%, rgba(249,115,22,0.07) 0%, transparent 60%),
+                radial-gradient(ellipse 40% 60% at 20% 80%, rgba(249,115,22,0.04) 0%, transparent 60%);
+    animation: bgShift 12s ease-in-out infinite alternate; pointer-events:none; z-index:0;
+  }
+  @keyframes bgShift { 0%{transform:translate(0,0)} 100%{transform:translate(20px,-20px)} }
+
+  header {
+    width:100%; background:rgba(10,15,30,0.95); border-bottom:1px solid var(--border);
+    padding:14px 28px; display:flex; align-items:center; gap:14px;
+    position:sticky; top:0; z-index:100; backdrop-filter:blur(12px);
+  }
+  .logo-badge {
+    background:var(--orange); color:white; font-family:'Bebas Neue',sans-serif;
+    font-size:20px; letter-spacing:1px; padding:4px 12px; border-radius:4px;
+  }
+  header h1 { font-family:'Bebas Neue',sans-serif; font-size:20px; letter-spacing:2px; }
+  header span.tag {
+    margin-left:auto; background:var(--orange-glow); border:1px solid var(--orange);
+    color:var(--orange); font-size:11px; font-weight:600; letter-spacing:1.5px;
+    text-transform:uppercase; padding:4px 10px; border-radius:20px;
+  }
+
+  main {
+    position:relative; z-index:1; width:100%; max-width:720px;
+    padding:36px 20px 60px; display:flex; flex-direction:column; gap:24px;
+  }
+
+  /* Config banner */
+  .config-banner {
+    background: rgba(249,115,22,0.08); border: 1px solid rgba(249,115,22,0.3);
+    border-radius:12px; padding:14px 18px; font-size:13px; color:#fdba74;
+    display:none; line-height:1.6;
+  }
+  .config-banner strong { color: var(--orange); }
+  .config-banner code {
+    background:rgba(0,0,0,0.3); padding:2px 6px; border-radius:4px;
+    font-family:monospace; font-size:12px;
+  }
+
+  .search-panel {
+    background:var(--card); border:1px solid var(--border);
+    border-radius:16px; padding:28px; backdrop-filter:blur(8px);
+  }
+  .search-panel h2 {
+    font-family:'Bebas Neue',sans-serif; font-size:22px; letter-spacing:2px;
+    color:var(--orange); margin-bottom:6px;
+  }
+  .search-panel p { font-size:13px; color:var(--muted); margin-bottom:22px; line-height:1.5; }
+
+  .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  @media(max-width:520px){ .form-grid{ grid-template-columns:1fr; } }
+
+  .field { display:flex; flex-direction:column; gap:6px; }
+  .field label { font-size:11px; font-weight:600; letter-spacing:1.5px; text-transform:uppercase; color:var(--muted); }
+  .field input {
+    background:rgba(255,255,255,0.05); border:1px solid var(--border); border-radius:8px;
+    color:var(--text); font-family:'DM Sans',sans-serif; font-size:15px; padding:11px 14px;
+    transition:border-color 0.2s,box-shadow 0.2s; outline:none;
+  }
+  .field input:focus { border-color:var(--orange); box-shadow:0 0 0 3px var(--orange-glow); }
+  .field input::placeholder { color:var(--muted); }
+
+  .btn-consultar {
+    grid-column:1/-1; background:var(--orange); color:white; border:none; border-radius:10px;
+    font-family:'Bebas Neue',sans-serif; font-size:18px; letter-spacing:2px; padding:13px 24px;
+    cursor:pointer; transition:background 0.2s,transform 0.1s,box-shadow 0.2s;
+    display:flex; align-items:center; justify-content:center; gap:10px;
+  }
+  .btn-consultar:hover { background:var(--orange2); box-shadow:0 4px 20px rgba(249,115,22,0.35); }
+  .btn-consultar:active { transform:scale(0.98); }
+  .btn-consultar:disabled { opacity:0.5; cursor:not-allowed; transform:none; }
+
+  .spinner {
+    width:18px; height:18px; border:2px solid rgba(255,255,255,0.3);
+    border-top-color:white; border-radius:50%; animation:spin 0.7s linear infinite; display:none;
+  }
+  @keyframes spin { to{transform:rotate(360deg)} }
+
+  .result-card {
+    background:var(--card); border:1px solid var(--border); border-radius:16px;
+    padding:28px; display:none; animation:fadeUp 0.4s ease;
+  }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+
+  .result-header {
+    display:flex; align-items:flex-start; justify-content:space-between;
+    gap:16px; margin-bottom:20px; flex-wrap:wrap;
+  }
+  .result-title { font-size:12px; font-weight:600; letter-spacing:1.5px; text-transform:uppercase; color:var(--muted); margin-bottom:4px; }
+  .result-cuit { font-family:'Bebas Neue',sans-serif; font-size:26px; letter-spacing:2px; }
+
+  .nivel-badge {
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    min-width:90px; min-height:90px; border-radius:14px; border:2px solid; padding:12px;
+  }
+  .nivel-badge .num { font-family:'Bebas Neue',sans-serif; font-size:42px; line-height:1; }
+  .nivel-badge .lbl { font-size:10px; font-weight:600; letter-spacing:1.5px; text-transform:uppercase; margin-top:2px; opacity:0.8; }
+
+  .nivel-bar-wrap { margin-bottom:20px; }
+  .nivel-bar-wrap .bar-label { font-size:12px; color:var(--muted); margin-bottom:8px; }
+  .nivel-bar { display:flex; gap:4px; height:8px; }
+  .nivel-bar .seg { flex:1; border-radius:4px; background:rgba(255,255,255,0.08); transition:background 0.4s,transform 0.4s; }
+
+  .detail-list { display:flex; flex-direction:column; gap:10px; margin-bottom:20px; }
+  .detail-row {
+    display:flex; justify-content:space-between; align-items:center;
+    padding:10px 14px; background:rgba(255,255,255,0.03); border:1px solid var(--border);
+    border-radius:8px; font-size:13px; gap:12px;
+  }
+  .detail-row .dk { color:var(--muted); white-space:nowrap; }
+  .detail-row .dv { font-weight:600; text-align:right; }
+
+  .ia-box {
+    background:var(--navy3); border:1px solid var(--orange); border-radius:12px;
+    padding:16px 18px; display:none; animation:fadeUp 0.4s ease;
+  }
+  .ia-box .ia-header {
+    display:flex; align-items:center; gap:8px; font-size:12px; font-weight:600;
+    letter-spacing:1.5px; text-transform:uppercase; color:var(--orange); margin-bottom:10px;
+  }
+  .ia-dot {
+    width:8px; height:8px; border-radius:50%; background:var(--orange);
+    animation:pulse 1.5s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(0.7)} }
+  .ia-text { font-size:14px; line-height:1.65; color:var(--text); }
+  .ia-loading { display:flex; align-items:center; gap:8px; color:var(--muted); font-size:13px; }
+
+  .error-box {
+    background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.3);
+    border-radius:12px; padding:16px 18px; color:#fca5a5; font-size:14px;
+    display:none; animation:fadeUp 0.3s ease; white-space:pre-wrap; line-height:1.6;
+  }
+
+  .history-panel {
+    background:var(--card); border:1px solid var(--border);
+    border-radius:16px; padding:24px 28px; display:none;
+  }
+  .history-panel h3 { font-family:'Bebas Neue',sans-serif; font-size:16px; letter-spacing:2px; color:var(--muted); margin-bottom:14px; }
+  .history-list { display:flex; flex-direction:column; gap:8px; }
+  .history-item {
+    display:flex; align-items:center; justify-content:space-between;
+    padding:10px 14px; background:rgba(255,255,255,0.02); border:1px solid var(--border);
+    border-radius:8px; font-size:13px; cursor:pointer; transition:background 0.2s;
+  }
+  .history-item:hover { background:rgba(255,255,255,0.05); }
+  .history-item .hcuit { font-weight:500; }
+  .history-item .htime { font-size:11px; color:var(--muted); }
+  .history-item .hnivel { font-family:'Bebas Neue',sans-serif; font-size:16px; padding:2px 10px; border-radius:20px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-badge">TUTU</div>
+  <h1>CONSULTA CREDITICIA</h1>
+  <span class="tag">BCRA • Uso Interno</span>
+</header>
+
+<main>
+
+  <div class="config-banner" id="configBanner">
+    ⚙️ <strong>Configuración requerida:</strong> Antes de usar, editá la variable <code>BACKEND_URL</code> al inicio del script con la URL de tu servidor proxy.<br>
+    Si aún no tenés el servidor, seguí las instrucciones del archivo <code>README.md</code> incluido para deployarlo gratis en Railway en 5 minutos.
+  </div>
+
+  <div class="search-panel">
+    <h2>Verificar Cliente</h2>
+    <p>Ingresá el CUIT del cliente para consultar automáticamente su nivel crediticio en la Central de Deudores del BCRA.</p>
+    <div class="form-grid">
+      <div class="field">
+        <label>Nombre del cliente (opcional)</label>
+        <input type="text" id="inputNombre" placeholder="Ej: Juan Pérez" />
+      </div>
+      <div class="field">
+        <label>CUIT / CUIL del Cliente</label>
+        <input type="text" id="inputCuit" placeholder="20-12345678-9" maxlength="13" />
+      </div>
+      <button class="btn-consultar" id="btnConsultar" onclick="consultar()">
+        <div class="spinner" id="spinner"></div>
+        <span id="btnText">CONSULTAR BCRA</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="error-box" id="errorBox"></div>
+
+  <div class="result-card" id="resultCard">
+    <div class="result-header">
+      <div>
+        <div class="result-title">Deudor consultado</div>
+        <div class="result-cuit" id="resCuit">—</div>
+        <div style="font-size:13px;color:var(--muted);margin-top:4px;" id="resFecha">—</div>
+      </div>
+      <div class="nivel-badge" id="nivelBadge">
+        <div class="num" id="nivelNum">—</div>
+        <div class="lbl">Nivel</div>
+      </div>
+    </div>
+    <div class="nivel-bar-wrap">
+      <div class="bar-label">Escala de riesgo crediticio</div>
+      <div class="nivel-bar">
+        <div class="seg" id="s1"></div><div class="seg" id="s2"></div>
+        <div class="seg" id="s3"></div><div class="seg" id="s4"></div>
+        <div class="seg" id="s5"></div><div class="seg" id="s6"></div>
+      </div>
+    </div>
+    <div class="detail-list" id="detailList"></div>
+    <div class="ia-box" id="iaBox">
+      <div class="ia-header"><div class="ia-dot"></div> Análisis IA — Tutu Automotores</div>
+      <div class="ia-text" id="iaText"></div>
+    </div>
+  </div>
+
+  <div class="history-panel" id="historyPanel">
+    <h3>Consultas Recientes</h3>
+    <div class="history-list" id="historyList"></div>
+  </div>
+
+</main>
+
+<script>
+// ============================================================
+//  ⚙️  CONFIGURACIÓN — CAMBIÁ ESTA URL POR LA DE TU SERVIDOR
+//  Ejemplo Railway: https://tutu-bcra-proxy.up.railway.app
+//  Ejemplo Render:  https://tutu-bcra-proxy.onrender.com
+//  Local (prueba):  http://localhost:3001
+// ============================================================
+const BACKEND_URL = 'https://tutu-bcra-proxy.onrender.com';
+// ============================================================
+
+const NIVELES = {
+  1: { label:'Sin deuda / Normal',   color:'#22c55e', desc:'Sin deudas registradas. Situación normal de pago.' },
+  2: { label:'Riesgo Bajo',          color:'#84cc16', desc:'Atraso leve, hasta 90 días. Algún incumplimiento menor.' },
+  3: { label:'Riesgo Medio',         color:'#eab308', desc:'Deuda con problemas, entre 90 y 180 días de atraso.' },
+  4: { label:'Riesgo Alto',          color:'#f97316', desc:'Deuda de difícil cobro. Más de 180 días de atraso.' },
+  5: { label:'Irrecuperable',        color:'#ef4444', desc:'Deuda incobrable o en proceso de quiebra.' },
+  6: { label:'Sin Información',      color:'#6b7280', desc:'Sin historial registrado en el BCRA.' },
+};
+
+let historial = [];
+
+// Mostrar banner si no está configurado el backend
+if (BACKEND_URL.includes('TU-SERVIDOR-AQUI')) {
+  document.getElementById('configBanner').style.display = 'block';
+}
+
+function limpiarCuit(v){ return v.replace(/[^0-9]/g,''); }
+function formatCuit(v){
+  const c = limpiarCuit(v);
+  if(c.length>=11) return c.slice(0,2)+'-'+c.slice(2,10)+'-'+c.slice(10,11);
+  return c;
+}
+function fmtCuit(c){
+  if(c.length===11) return c.slice(0,2)+'-'+c.slice(2,10)+'-'+c.slice(10);
+  return c;
+}
+
+document.getElementById('inputCuit').addEventListener('input', function(){ this.value=formatCuit(this.value); });
+document.getElementById('inputCuit').addEventListener('keydown', function(e){ if(e.key==='Enter') consultar(); });
+
+async function consultar(){
+  const raw = limpiarCuit(document.getElementById('inputCuit').value);
+  if(raw.length < 11){ mostrarError('Ingresá un CUIT/CUIL válido de 11 dígitos.'); return; }
+  if(BACKEND_URL.includes('TU-SERVIDOR-AQUI')){
+    mostrarError('⚙️ Configurá primero la variable BACKEND_URL en el código con la URL de tu servidor proxy.\n\nSeguí las instrucciones del README.md para deployar el servidor gratis en Railway.');
+    return;
+  }
+
+  setLoading(true);
+  ocultarTodo();
+
+  try {
+    const res = await fetch(BACKEND_URL + '/bcra/' + raw);
+    const data = await res.json();
+
+    if(!res.ok) throw new Error(data.error || 'Error del servidor');
+    if(data.sinDeudas){ mostrarResultado(raw, null, []); return; }
+
+    mostrarResultado(raw, data, data.results?.periodos || []);
+  } catch(err){
+    mostrarError('❌ Error al consultar:\n' + err.message + '\n\nVerificá que el servidor backend esté activo.');
+  } finally {
+    setLoading(false);
+  }
+}
+
+function mostrarResultado(cuit, data, periodos){
+  let nivelMax=1, monto=0, entidades=[];
+  if(periodos.length>0 && periodos[0].entidades){
+    for(const e of periodos[0].entidades){
+      if((e.situacion||1) > nivelMax) nivelMax = e.situacion||1;
+      monto += (e.monto||0);
+      entidades.push(e);
+    }
+  }
+  const info = NIVELES[nivelMax] || NIVELES[6];
+
+  // Badge
+  const badge = document.getElementById('nivelBadge');
+  badge.style.color = info.color;
+  badge.style.borderColor = info.color;
+  badge.style.background = info.color+'18';
+  document.getElementById('nivelNum').textContent = nivelMax;
+  document.getElementById('resCuit').textContent = fmtCuit(cuit);
+  const nombre = document.getElementById('inputNombre').value;
+  document.getElementById('resFecha').textContent = (nombre?nombre+' • ':'') + new Date().toLocaleDateString('es-AR',{day:'2-digit',month:'long',year:'numeric'});
+
+  // Barra
+  for(let i=1;i<=6;i++){
+    const seg = document.getElementById('s'+i);
+    if(i<=nivelMax){ seg.style.background=NIVELES[i].color; seg.style.transform=i===nivelMax?'scaleY(1.6)':'scaleY(1)'; }
+    else { seg.style.background='rgba(255,255,255,0.08)'; seg.style.transform='scaleY(1)'; }
+  }
+
+  // Detalles
+  const dl = document.getElementById('detailList');
+  dl.innerHTML = '';
+  const periodo = periodos.length>0 ? (periodos[0].periodo||'—') : 'Sin deudas registradas';
+  const montoFmt = monto>0 ? '$ '+(monto*1000).toLocaleString('es-AR') : 'Sin deuda';
+  const entFmt = entidades.length>0 ? entidades.map(e=>e.entidad||('Cód. '+e.codigo)).join(' · ') : 'Ninguna';
+  [
+    ['Situación', 'Nivel '+nivelMax+' — '+info.label],
+    ['Período', periodo],
+    ['Monto en el sistema', montoFmt],
+    ['Entidades reportantes', entFmt],
+  ].forEach(([k,v])=>{ dl.innerHTML+=`<div class="detail-row"><span class="dk">${k}</span><span class="dv">${v}</span></div>`; });
+
+  document.getElementById('resultCard').style.display='block';
+  guardarHistorial(cuit, nivelMax, info.color);
+  generarIA(cuit, nivelMax, info, monto, entidades.length);
+}
+
+async function generarIA(cuit, nivel, info, monto, numEntidades){
+  const iaBox=document.getElementById('iaBox'), iaText=document.getElementById('iaText');
+  iaBox.style.display='block';
+  iaText.innerHTML='<div class="ia-loading"><div class="spinner" style="display:block;border-color:rgba(249,115,22,0.3);border-top-color:#f97316;"></div> Generando análisis...</div>';
+
+  const nombre = document.getElementById('inputNombre').value || 'el cliente';
+  const prompt = 'Sos el asistente de ventas de Tutu Automotores (concesionaria en Cordoba, Argentina).\n\nCliente: "'+nombre+'" — CUIT: '+fmtCuit(cuit)+'\nNivel BCRA: '+nivel+' ('+info.label+')\nDescripcion: '+info.desc+'\nMonto total: '+(monto>0?'$'+(monto*1000).toLocaleString('es-AR'):'sin deuda registrada')+'\nEntidades reportantes: '+numEntidades+'\n\nRedacta un analisis practico de 3 a 4 oraciones PARA EL VENDEDOR con: que implica este nivel para vender un auto, si conviene financiamiento/cuotas/anticipo/contado, y como abordar al cliente. Tono profesional directo en espanol rioplatense. Solo parrafo, sin listas.';
+
+  try {
+    const r = await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ model:'claude-sonnet-4-20250514', max_tokens:1000, messages:[{role:'user',content:prompt}] })
+    });
+    const d = await r.json();
+    iaText.innerHTML = d.content?.[0]?.text || 'No se pudo generar el análisis.';
+  } catch(e) {
+    iaText.innerHTML = '<span style="color:var(--muted)">Análisis IA no disponible.</span>';
+  }
+}
+
+function mostrarError(msg){ const b=document.getElementById('errorBox'); b.textContent=msg; b.style.display='block'; }
+function ocultarTodo(){ ['resultCard','iaBox','errorBox'].forEach(id=>document.getElementById(id).style.display='none'); }
+function setLoading(v){
+  document.getElementById('btnConsultar').disabled=v;
+  document.getElementById('spinner').style.display=v?'block':'none';
+  document.getElementById('btnText').textContent=v?'Consultando...':'CONSULTAR BCRA';
+}
+function guardarHistorial(cuit,nivel,color){
+  historial.unshift({cuit,nivel,color,time:new Date().toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})});
+  historial=historial.slice(0,5); renderHistorial();
+}
+function renderHistorial(){
+  if(!historial.length) return;
+  document.getElementById('historyPanel').style.display='block';
+  document.getElementById('historyList').innerHTML=historial.map(h=>
+    `<div class="history-item" onclick="recargarCuit('${h.cuit}')">
+      <span class="hcuit">${fmtCuit(h.cuit)}</span>
+      <span class="htime">${h.time}</span>
+      <span class="hnivel" style="color:${h.color};background:${h.color}18;">N${h.nivel}</span>
+    </div>`
+  ).join('');
+}
+function recargarCuit(cuit){ document.getElementById('inputCuit').value=fmtCuit(cuit); consultar(); }
+</script>
+</body>
+</html>
